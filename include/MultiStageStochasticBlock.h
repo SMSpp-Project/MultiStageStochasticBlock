@@ -30,12 +30,9 @@
 
 #include "TwoStageStochasticBlock.h"
 
-#include <chrono>    // EXPERIMENTAL: parallel inner-Block build timing
-#include <cstdlib>   // EXPERIMENTAL: std::getenv / std::atoi
-#include <exception> // EXPERIMENTAL: std::exception_ptr (per-thread errors)
-#include <iostream>  // EXPERIMENTAL: timing report on std::cerr
-#include <mutex>     // EXPERIMENTAL: guard the first per-thread exception
-#include <thread>    // EXPERIMENTAL: parallel inner-Block construction
+#include <exception> // std::exception_ptr (per-thread errors)
+#include <mutex>     // guard the first per-thread exception
+#include <thread>    // parallel inner-Block construction
 
 // MSSB consumes only the abstract MultiStageScenarioGenerator (declared in
 // ScenarioGenerator.h, pulled in via TwoStageStochasticBlock.h), not any
@@ -139,6 +136,13 @@ namespace SMSpp_di_unipi_it {
   *
   * - DynamicAbstractPath (optional): currently not supported.
   *
+  * When the inner Blocks are given in factory format, the extra
+  * Configuration of the BlockConfig, if it is a SimpleConfiguration< int >
+  * with value N > 1, has them built on N threads (EXPERIMENTAL), otherwise
+  * they are built one after the other. Since it is read here, it has effect
+  * only if the BlockConfig is set before the Block is de-serialized, e.g.,
+  * by the argument f of new_Block( netCDF::NcGroup ).
+  *
   * @param group A netCDF::NcGroup holding the data describing this
   *              MultiStageStochasticBlock.
   */
@@ -236,16 +240,15 @@ namespace SMSpp_di_unipi_it {
    }
   }
   else {
-   // de-serialize the inner TwoStageStochasticBlock, one per outer scenario.
-   // EXPERIMENTAL: with the env var MSSB_PAR_BUILD=N (N>1) the L independent
-   // inner Blocks are built on N threads (indexed writes into a pre-sized
-   // v_Block, no shared mutable state besides the netCDF group), to probe the
-   // thread-safety of Block-construction + netCDF reads and to measure the
-   // construction speedup. Env unset => the original serial loop, no extra
-   // output (production-unchanged).
-   const char * par_env = std::getenv( "MSSB_PAR_BUILD" );
-   const int n_thr = par_env ? std::atoi( par_env ) : 0;
-   const auto t_build0 = std::chrono::steady_clock::now();
+   // de-serialize the inner TwoStageStochasticBlock, one per outer scenario,
+   // on as many threads as the extra Configuration of the BlockConfig says
+   // (EXPERIMENTAL): indexed writes into a pre-sized v_Block, no shared
+   // mutable state besides the netCDF group
+   int n_thr = 0;
+   if( f_BlockConfig )
+    if( auto * thc = dynamic_cast< SimpleConfiguration< int > * >(
+                                    f_BlockConfig->f_extra_Configuration ) )
+     n_thr = thc->f_value;
 
    auto build_one = [ & ]( Index i ) -> Block * {
     auto sub_group = group.getGroup( "Block_" + std::to_string( i ) );
@@ -264,7 +267,7 @@ namespace SMSpp_di_unipi_it {
     for( Index i = 0 ; i < f_number_scenarios ; ++i )
      v_Block.push_back( build_one( i ) );
     }
-   else {                                    // EXPERIMENTAL parallel build
+   else {                                    // parallel (EXPERIMENTAL)
     v_Block.assign( f_number_scenarios , nullptr );
     std::exception_ptr err;
     std::mutex err_mx;
@@ -286,13 +289,6 @@ namespace SMSpp_di_unipi_it {
     if( err )
      std::rethrow_exception( err );
     }
-
-   if( par_env )
-    std::cerr << "[MSSB baked build] L=" << f_number_scenarios << " threads="
-              << ( n_thr > 1 ? n_thr : 1 ) << " time="
-              << std::chrono::duration< double >(
-                   std::chrono::steady_clock::now() - t_build0 ).count()
-              << "s" << std::endl;
 
    // outer-stage scenario probabilities (optional)
    SMSpp_di_unipi_it::deserialize< double >(

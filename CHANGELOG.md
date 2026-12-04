@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- the inner Blocks are built on N threads when the extra Configuration of
+  the BlockConfig, set before the Block is de-serialized, is a
+  `SimpleConfiguration<int>` with value N > 1, no longer by the environment
+  variable `MSSB_PAR_BUILD`, and the time of the build is no longer printed
+
 - the makefiles give the shared library of the module by default, a DLL on
   Windows, as CMake does, and its objects with `SMSppSTATIC` [see
   `lib/makefile-shared` of SMS++]

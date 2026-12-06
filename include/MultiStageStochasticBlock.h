@@ -457,6 +457,55 @@ namespace SMSpp_di_unipi_it {
 
  void generate_objective( Configuration * objc = nullptr ) override;
 
+/*--------------------------------------------------------------------------*/
+ /// returns the nested Benders form of the multistage problem
+ /** Returns a new AbstractBlock that describes the same problem as this one
+  * in the form of a nested Benders decomposition, i.e., one in which a
+  * BendersDecompositionSolver on the root has as subproblems Block in the
+  * form that a BendersDecompositionSolver asks for in turn, and so on down
+  * the tree. The form follows the tree of the stochastic Block: each of
+  * them, this one being the root, is a Block of the form whose static
+  * Variable are a single copy of the here-and-now Variable of its stage,
+  * i.e., those of its here-and-now paths that are not of the stages above
+  * (with the integrality of those of the first leaf), with their cost as
+  * Objective, and, below the root, a continuous copy of the Variable of the
+  * stages above, with the coupling
+  * \f[
+  *   u_j - z_j \leq 0
+  * \f]
+  * to their copies z in the Block above as dynamic FRowConstraint. The
+  * Block of a MultiStageStochasticBlock has one sub-Block per inner Block,
+  * weighted as that is in it, and the Block of a TwoStageStochasticBlock
+  * has one sub-Block per leaf, which holds the leaf and the coupling of its
+  * Variable of all the stages to their copies, weighted as the ancestors of
+  * the leaf below the TwoStageStochasticBlock [see
+  * TwoStageStochasticBlock::get_Benders_form()]. The non-anticipativity of
+  * all the stages is then in the coupling, and the costs of the
+  * here-and-now Variable have been taken out of the Objective of the
+  * leaves. The cuts of a stage are read off the dual solution of the
+  * sub-Block, hence they are those of Benders when its value is convex in
+  * the Variable above, e.g., when the stages below are linear programs.
+  *
+  * The leaves are moved into the returned AbstractBlock rather than copied,
+  * hence this MultiStageStochasticBlock cannot be used until
+  * give_back_Benders_form() has been called; the abstract representation
+  * has to have been generated before. Returns nullptr, having touched
+  * nothing, if an inner Block is not a TwoStageStochasticBlock (or a
+  * MultiStageStochasticBlock), if there are no here-and-now Variable of the
+  * first stage, or if the leaves below a stochastic Block do not all have
+  * the same number of them for each stage. */
+
+ AbstractBlock * get_Benders_form( void ) override;
+
+/*--------------------------------------------------------------------------*/
+ /// gives back what get_Benders_form() has taken, and deletes the form
+ /** Puts each leaf back under its original father, writes the costs back
+  * into the Objective of the leaves, and deletes \p form, which must be
+  * the one returned by the last call to get_Benders_form() and must have no
+  * Solver attached any longer. */
+
+ void give_back_Benders_form( AbstractBlock * form ) override;
+
 /** @} ---------------------------------------------------------------------*/
 /*--------------------- PROTECTED PART OF THE CLASS ------------------------*/
 /*--------------------------------------------------------------------------*/
@@ -470,6 +519,34 @@ namespace SMSpp_di_unipi_it {
 
  MultiStageScenarioGenerator * f_scenario_tree = nullptr;
  ///< Shared scenario tree; non-null only for the shared-tree input format
+
+ std::vector< Block * > v_NB_father;
+ ///< the father of each leaf before get_Benders_form() moved it
+
+ BendersCost v_NB_cost;
+ ///< the terms of the costs taken out of the leaves by get_Benders_form()
+
+ std::vector< Block * > v_NB_wrap;
+ ///< the wrapper of each leaf in the form of get_Benders_form()
+
+/*--------------------------------------------------------------------------*/
+ /// the Variable of \p leaf of each stage of \p chain, a path of stochastic
+ /// Block from this one down: those of the here-and-now paths of each, but
+ /// those of the stages before
+ static std::vector< std::vector< ColVariable * > > stage_variables(
+		     Block * leaf ,
+		     const std::vector< TwoStageStochasticBlock * > & chain );
+
+ /// whether the subtree of the last Block of \p chain has a nested Benders
+ /// form [see get_Benders_form()]
+ bool check_Benders_level(
+		 const std::vector< TwoStageStochasticBlock * > & chain );
+
+ /// builds in \p b the level of the nested Benders form of the last Block
+ /// of \p chain, coupled to the copies \p up of the master above
+ void build_Benders_level(
+		 const std::vector< TwoStageStochasticBlock * > & chain ,
+		 AbstractBlock * b , const std::vector< ColVariable * > & up );
 
 /*--------------------------------------------------------------------------*/
 

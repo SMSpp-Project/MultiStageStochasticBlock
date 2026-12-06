@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `get_Benders_form()` gives the nested Benders form of a three-stage
+  problem: the master of the root holds the first stage, each sub-Block
+  holds a continuous copy of it and the second stage of an inner
+  `TwoStageStochasticBlock`, with its coupling to the root, and has one
+  sub-Block per leaf with the coupling to it, so that a
+  `BendersDecompositionSolver` on the root solves its subproblems by
+  another one; `give_back_Benders_form()` undoes it. Both the baked and
+  the shared-tree format have it, the form being built on the Block tree
+  they both give; deeper trees are not handled yet
+
 ### Changed
 
 - the inner Blocks are built on N threads when the extra Configuration of

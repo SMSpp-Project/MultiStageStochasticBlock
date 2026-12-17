@@ -460,7 +460,9 @@ namespace SMSpp_di_unipi_it {
 /*--------------------------------------------------------------------------*/
  /// returns the nested Benders form of the multistage problem
  /** Returns a new AbstractBlock that describes the same problem as this one
-  * in the form of a nested Benders decomposition, i.e., one in which a
+  * in the form of a nested Benders decomposition [Birge, "Decomposition and
+  * partitioning methods for multistage stochastic linear programs", Oper.
+  * Res. 33(5) (1985), 989-1007], i.e., one in which a
   * BendersDecompositionSolver on the root has as subproblems Block in the
   * form that a BendersDecompositionSolver asks for in turn, and so on down
   * the tree. The form follows the tree of the stochastic Block: each of

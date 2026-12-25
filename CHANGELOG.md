@@ -36,6 +36,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the one of `smspp_install_rpath()`, with no test on the system or on the
   compiler [see `SMSppModule.cmake` of SMS++]; CMake 3.24 or later is needed
 
+### Fixed
+
+- the inner Blocks built on N threads are built on the calling thread, for
+  the threads that the process cannot create (`std::system_error`); before,
+  the process ended in `std::terminate()`
+
 ## [0.4.0] - 2026-11-16
 
 

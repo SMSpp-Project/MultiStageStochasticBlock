@@ -30,9 +30,10 @@
 
 #include "TwoStageStochasticBlock.h"
 
-#include <exception> // std::exception_ptr (per-thread errors)
-#include <mutex>     // guard the first per-thread exception
-#include <thread>    // parallel inner-Block construction
+#include <exception>    // std::exception_ptr (per-thread errors)
+#include <mutex>        // guard the first per-thread exception
+#include <system_error> // a thread that cannot be created
+#include <thread>       // parallel inner-Block construction
 
 // MSSB consumes only the abstract MultiStageScenarioGenerator (declared in
 // ScenarioGenerator.h, pulled in via TwoStageStochasticBlock.h), not any
@@ -271,19 +272,29 @@ namespace SMSpp_di_unipi_it {
     v_Block.assign( f_number_scenarios , nullptr );
     std::exception_ptr err;
     std::mutex err_mx;
+    auto chunk = [ & ]( int t ) {
+     try {
+      for( Index i = static_cast< Index >( t ) ; i < f_number_scenarios ;
+           i += static_cast< Index >( n_thr ) )
+       v_Block[ i ] = build_one( i );
+      }
+     catch( ... ) {
+      std::lock_guard< std::mutex > lk( err_mx );
+      if( ! err ) err = std::current_exception();
+      }
+     };
+    // the chunks whose thread cannot be created (std::system_error) are
+    // built here, once the threads that have been are started
     std::vector< std::thread > pool;
+    pool.reserve( n_thr );
     for( int t = 0 ; t < n_thr ; ++t )
-     pool.emplace_back( [ & , t ]() {
-      try {
-       for( Index i = static_cast< Index >( t ) ; i < f_number_scenarios ;
-            i += static_cast< Index >( n_thr ) )
-        v_Block[ i ] = build_one( i );
-       }
-      catch( ... ) {
-       std::lock_guard< std::mutex > lk( err_mx );
-       if( ! err ) err = std::current_exception();
-       }
-      } );
+     try {
+      pool.emplace_back( chunk , t );
+      }
+     catch( const std::system_error & ) {
+      for( ; t < n_thr ; ++t )
+       chunk( t );
+      }
     for( auto & th : pool )
      th.join();
     if( err )

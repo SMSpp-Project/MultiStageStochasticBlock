@@ -156,9 +156,9 @@ void MultiStageStochasticBlock::give_back_Benders_form( AbstractBlock * form )
  for( Index k = 0 ; k < v_NB_wrap.size() ; ++k )
   give_back_Benders_leaf( v_NB_wrap[ k ] , v_NB_father[ k ] );
 
- // the coupling refers to the Variable of the leaves, which are alive, so
- // deleting the form unregisters it from them
- delete form;
+ // the coupling refers to the Variable of the leaves, which are alive,
+ // and it is taken out of them before the form goes
+ delete_Benders_form( form );
 
  give_back_Benders_cost( v_NB_cost );
  v_NB_father.clear();

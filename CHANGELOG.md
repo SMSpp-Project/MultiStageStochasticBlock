@@ -38,6 +38,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `give_back_Benders_form()` deletes the form by
+  `TwoStageStochasticBlock::delete_Benders_form()`, which deletes its
+  `Objective`, leaked so far, and takes its coupling rows out of the
+  `Variable` of the leaves first
+
 - the inner Blocks built on N threads are built on the calling thread, for
   the threads that the process cannot create (`std::system_error`); before,
   the process ended in `std::terminate()`

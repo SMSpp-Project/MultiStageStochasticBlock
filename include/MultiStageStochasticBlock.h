@@ -499,6 +499,16 @@ namespace SMSpp_di_unipi_it {
   * sub-Block, hence they are those of Benders when its value is convex in
   * the Variable above, e.g., when the stages below are linear programs.
   *
+  * As for a TwoStageStochasticBlock, the coupling u - z <= 0 makes the form
+  * the problem only under the hypothesis of monotone recourse, at every
+  * stage: raising a Variable of a stage never increases the value of the
+  * stages below. Where it does not hold (e.g., a declaration whose
+  * imbalance is paid both ways), the copy can stay below its master, the
+  * non-anticipativity of that Variable is relaxed, and the value of the
+  * form is a lower bound on that of this Block [see
+  * TwoStageStochasticBlock::get_Benders_form()]. The hypothesis is not
+  * checked.
+  *
   * The leaves are moved into the returned AbstractBlock rather than copied,
   * hence this MultiStageStochasticBlock cannot be used until
   * give_back_Benders_form() has been called; the abstract representation

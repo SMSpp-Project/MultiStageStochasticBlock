@@ -20,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- the Doxygen of `get_Benders_form()` states that its coupling u - z <= 0
+  is exact only under the hypothesis of monotone recourse at every stage,
+  and that the nested form is a relaxation of the problem where it does
+  not hold
+
 - the inner Blocks are built on N threads when the extra Configuration of
   the BlockConfig, set before the Block is de-serialized, is a
   `SimpleConfiguration<int>` with value N > 1, no longer by the environment

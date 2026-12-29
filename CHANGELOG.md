@@ -20,6 +20,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- the coupling u - z of each copy to its master in `get_Benders_form()` is
+  an equality by default, which makes the nested form the problem whatever
+  the recourse, and u - z <= 0 at every stage only when bit 1 of the
+  `f_static_constraints_Configuration` of the root declares the recourse
+  monotone, as in `TwoStageStochasticBlock::get_Benders_form()` (it was
+  u - z <= 0 always, a relaxation where the recourse is not monotone)
+
 - the Doxygen of `get_Benders_form()` states that its coupling u - z <= 0
   is exact only under the hypothesis of monotone recourse at every stage,
   and that the nested form is a relaxation of the problem where it does

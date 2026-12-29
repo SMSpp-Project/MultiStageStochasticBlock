@@ -251,10 +251,10 @@ void MultiStageStochasticBlock::build_Benders_level(
  const auto sv0 = stage_variables( node->get_leaf_block( 0 ) , chain );
 
  /* the copy of the Variable of the stages before, coupled to the master
-  * above; it is bounded above by that and costs nothing, hence it takes
-  * its value at the optimum and need not be integer: the master is then
-  * continuous if the Variable of its stage are, and gives the cut of the
-  * master above */
+  * above; it is fixed (bounded above, if the recourse is declared
+  * monotone) by that and costs nothing, hence it need not be integer and
+  * takes its value at the optimum: the master is then continuous if the
+  * Variable of its stage are, and gives the cut of the master above */
 
  std::vector< ColVariable > * anc = nullptr;
  if( k > 1 ) {
@@ -262,7 +262,8 @@ void MultiStageStochasticBlock::build_Benders_level(
   for( Index s = 0 ; s + 1 < k ; ++s )
    ref.insert( ref.end() , sv0[ s ].begin() , sv0[ s ].end() );
   anc = add_Benders_copies( b , ref , "x" , "x bound" , false );
-  add_Benders_link( b , Benders_pointers( *anc ) , up , "link" );
+  add_Benders_link( b , Benders_pointers( *anc ) , up , "link" ,
+		    monotone_recourse() );
   }
 
  // the Variable of the stage of the node, with their cost in the node
@@ -309,7 +310,7 @@ void MultiStageStochasticBlock::build_Benders_level(
   for( const auto & v : sv )
    lv.insert( lv.end() , v.begin() , v.end() );
   auto wrap = add_Benders_wrapper( b , leaf , node , v_NB_father );
-  add_Benders_link( wrap , lv , all , "link" );
+  add_Benders_link( wrap , lv , all , "link" , monotone_recourse() );
   v_NB_wrap.push_back( wrap );
   }
 

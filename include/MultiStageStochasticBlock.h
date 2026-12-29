@@ -484,28 +484,33 @@ namespace SMSpp_di_unipi_it {
   * Objective, and, below the root, a continuous copy of the Variable of the
   * stages above, with the coupling
   * \f[
-  *   u_j - z_j \leq 0
+  *   u_j - z_j = 0
   * \f]
-  * to their copies z in the Block above as dynamic FRowConstraint. The
-  * Block of a MultiStageStochasticBlock has one sub-Block per inner Block,
-  * weighted as that is in it, and the Block of a TwoStageStochasticBlock
-  * has one sub-Block per leaf, which holds the leaf and the coupling of its
-  * Variable of all the stages to their copies, weighted as the ancestors of
-  * the leaf below the TwoStageStochasticBlock [see
-  * TwoStageStochasticBlock::get_Benders_form()]. The non-anticipativity of
-  * all the stages is then in the coupling, and the costs of the
-  * here-and-now Variable have been taken out of the Objective of the
-  * leaves. The cuts of a stage are read off the dual solution of the
+  * to their copies z in the Block above as dynamic FRowConstraint, or
+  * u_j - z_j <= 0 everywhere if bit 1 of the
+  * f_static_constraints_Configuration of the BlockConfig of this
+  * MultiStageStochasticBlock (the root of the form) declares the recourse
+  * monotone [see TwoStageStochasticBlock::get_Benders_form()]; since
+  * SMS++ 0.9.0 the equality is the default, the inequality being always
+  * used before. The Block of a MultiStageStochasticBlock has one sub-Block
+  * per inner Block, weighted as that is in it, and the Block of a
+  * TwoStageStochasticBlock has one sub-Block per leaf, which holds the leaf
+  * and the coupling of its Variable of all the stages to their copies,
+  * weighted as the ancestors of the leaf below the TwoStageStochasticBlock
+  * [see TwoStageStochasticBlock::get_Benders_form()]. The
+  * non-anticipativity of all the stages is then in the coupling, and the
+  * costs of the here-and-now Variable have been taken out of the Objective
+  * of the leaves. The cuts of a stage are read off the dual solution of the
   * sub-Block, hence they are those of Benders when its value is convex in
   * the Variable above, e.g., when the stages below are linear programs.
   *
   * As for a TwoStageStochasticBlock, the coupling u - z <= 0 makes the form
   * the problem only under the hypothesis of monotone recourse, at every
-  * stage: raising a Variable of a stage never increases the value of the
-  * stages below. Where it does not hold (e.g., a declaration whose
-  * imbalance is paid both ways), the copy can stay below its master, the
-  * non-anticipativity of that Variable is relaxed, and the value of the
-  * form is a lower bound on that of this Block [see
+  * stage, which the bit declares: raising a Variable of a stage never
+  * increases the value of the stages below. Where it does not hold (e.g.,
+  * a declaration whose imbalance is paid both ways), the copy can stay
+  * below its master, the non-anticipativity of that Variable is relaxed,
+  * and the value of the form is a lower bound on that of this Block [see
   * TwoStageStochasticBlock::get_Benders_form()]. The hypothesis is not
   * checked.
   *
